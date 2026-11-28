@@ -1,0 +1,108 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Package one Fedora baseline application with maintainer-built capture variants."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tarfile
+
+from package_capture import check_common_sdk, check_sources, code_digest, dependencies
+from product_metadata import product_metadata, maintainer, rpm_description
+
+ROOT=Path(__file__).resolve().parent.parent
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--capture-bundle',type=Path)
+    parser.add_argument('--jobs',type=int,default=1)
+    parser.add_argument('--output-dir',type=Path,default=ROOT/'dist/prebuilt/rpm')
+    parser.add_argument('--work-dir',type=Path,default=ROOT/'build-rpm-prebuilt')
+    parser.add_argument('--dependencies',action='store_true')
+    parser.add_argument('--resume',action='store_true')
+    parser.add_argument('--refresh-source',action='store_true')
+    args=parser.parse_args()
+    if not args.dependencies and args.output_dir.exists() and any(args.output_dir.iterdir()):
+        raise RuntimeError('Use a new empty output directory; previous package artifacts are preserved')
+    metadata=json.loads((ROOT/'packaging/fedora/package.json').read_text())
+    if args.dependencies:
+        print('\n'.join(metadata['build']))
+        return
+    if not args.capture_bundle:
+        parser.error('--capture-bundle is required for binary packaging')
+    bundle=args.capture_bundle.resolve()
+    catalog=check_sources(bundle)
+    if any(entry['capture_code_sha256']!=code_digest() for entry in catalog['variants']):
+        raise RuntimeError('Capture variants do not correspond to the current implementation')
+    if any(entry['compatibility']['kio']['backend']!='dnf' for entry in catalog['variants']):
+        raise RuntimeError('An RPM requires Fedora capture variants')
+    release=dict(line.split('=',1) for line in Path('/etc/os-release').read_text().splitlines() if '=' in line)
+    if release.get('ID','').strip('"')!='fedora' or release.get('VERSION_ID','').strip('"')!=metadata['minimum_fedora']:
+        raise RuntimeError('Build the common application on Fedora 41')
+    sdk=check_common_sdk('dnf')
+    version=re.search(r'project\(WinixCopy VERSION ([\d.]+)',(ROOT/'CMakeLists.txt').read_text())[1]
+    baseline=(ROOT/'cmake/WinixCopyDependencies.cmake').read_text()
+    qt=re.search(r'WINIXCOPY_QT_MIN_VERSION\s+([\d.]+)',baseline)[1]
+    kf=re.search(r'WINIXCOPY_KF_MIN_VERSION\s+([\d.]+)',baseline)[1]
+    top=args.work_dir.resolve()
+    for name in ['BUILD','BUILDROOT','RPMS','SOURCES','SPECS','SRPMS']:
+        (top/name).mkdir(parents=True,exist_ok=True)
+    spec=(ROOT/'packaging/fedora/winix-copy.spec.in').read_text()
+    runtime='\n'.join('Requires:       '+name for name in metadata['runtime'])
+    runtime+='\n'+'\n'.join('Requires:       '+name for name in dependencies(bundle/'runtime','dnf').splitlines())
+    product=product_metadata()
+    values=dict(NAME=metadata['name'],VERSION=version,RELEASE=metadata['release'],QT_MIN=qt,KF_MIN=kf,
+                SUMMARY=product['summary'],DESCRIPTION=rpm_description(product),
+                PACKAGER=maintainer(product),VENDOR=product['developer'],HOMEPAGE=product['urls']['homepage'],BUGURL=product['urls']['bugtracker'],
+                BUILD_REQUIRES='\n'.join('BuildRequires:  '+name for name in metadata['build']),
+                RUNTIME_REQUIRES=runtime)
+    for key,value in values.items():
+        spec=spec.replace('@'+key+'@',value)
+    if re.search(r'@[A-Z_]+@',spec):
+        raise RuntimeError('Unexpanded RPM metadata')
+    recipe=top/'SPECS/winix-copy.spec'
+    source=top/'SOURCES'/f'{metadata["name"]}-{version}-source.tar.xz'
+    names=['CMakeLists.txt', 'LICENSE', 'README.md', 'install.sh', 'AGENTS.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'features.md', 'TODO-v0.2.0.md', '.gitignore', '.gitattributes', '.github', 'assets', 'cmake', 'src', 'plasma', 'tools', 'integrations', 'vendor', 'packaging', 'tests', 'docs']
+    files=sorted(p for name in names for p in ([ROOT/name] if (ROOT/name).is_file() else (ROOT/name).rglob('*'))
+                 if p.is_file() and not any(part in {'evidence','__pycache__','.git'} for part in p.relative_to(ROOT).parts))
+    inputs=dict(source={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files},
+                bundle=hashlib.sha256((bundle/'runtime/bundle.json').read_bytes()).hexdigest())
+    prior=json.loads((top/'inputs.json').read_text()) if args.resume and (top/'inputs.json').exists() else None
+    if prior and prior!=inputs and not args.refresh_source:
+        raise RuntimeError('Source changed; inspect it and use --refresh-source with --resume')
+    if args.refresh_source and not args.resume:
+        parser.error('--refresh-source requires --resume')
+    if not prior or args.refresh_source:
+        with tarfile.open(source,'w:xz') as tar:
+            for path in files:
+                tar.add(path,arcname=f'{metadata["name"]}-{version}/{path.relative_to(ROOT)}',recursive=False)
+            tar.add(bundle,arcname=f'{metadata["name"]}-{version}/prebuilt-capture')
+        recipe.write_text(spec)
+        (top/'inputs.json').write_text(json.dumps(inputs,indent=2)+'\n')
+    command=['rpmbuild','-ba','--define','_topdir '+str(top),'--define','_smp_mflags -j'+str(args.jobs)]
+    if args.resume and prior and not args.refresh_source:
+        command+=['--noprep']
+    subprocess.run([*command,str(recipe)],cwd=ROOT,check=True)
+    binaries=list((top/'RPMS/x86_64').glob('*.rpm'))
+    sources=list((top/'SRPMS').glob('*.src.rpm'))
+    if len(binaries)!=1 or len(sources)!=1:
+        raise RuntimeError('Expected one binary RPM and one corresponding source RPM')
+    output=args.output_dir.resolve()
+    output.mkdir(parents=True,exist_ok=True)
+    artifacts=[*binaries,*sources,source,recipe]
+    for path in artifacts:
+        shutil.copy2(path,output/path.name)
+    receipt=dict(version=version,release=metadata['release'],baseline='Fedora 41',sdk=sdk,capture=catalog,
+                 runtime_compilation=False,files={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in artifacts})
+    (output/'build-receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
+    (output/'SHA256SUMS').write_text(''.join(value+'  '+name+'\n' for name,value in receipt['files'].items()))
+    print('Prebuilt RPM:',output/binaries[0].name)
+    print('Corresponding source RPM:',output/sources[0].name)
+
+
+if __name__=='__main__':
+    main()

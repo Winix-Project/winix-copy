@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh Winix Copy logging support after native package updates
+
+[Timer]
+OnStartupSec=20
+OnUnitInactiveSec=30
+AccuracySec=5
+
+[Install]
+WantedBy=timers.target

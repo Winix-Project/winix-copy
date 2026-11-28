@@ -1,0 +1,70 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Package maintainer-built capture variants; no build SDK is installed."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tarfile
+
+from package_capture import check_common_sdk, check_sources, code_digest
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--capture-bundle', required=True, type=Path)
+    parser.add_argument('--output-dir', type=Path, default=ROOT/'dist/prebuilt')
+    parser.add_argument('--jobs', type=int, default=1)
+    parser.add_argument('--incremental', action='store_true')
+    args=parser.parse_args()
+    if args.output_dir.exists() and any(args.output_dir.iterdir()):
+        raise RuntimeError('Use a new empty output directory; previous package artifacts are preserved')
+    bundle=args.capture_bundle.resolve()
+    catalog=check_sources(bundle)
+    if any(entry['capture_code_sha256'] != code_digest() for entry in catalog['variants']):
+        raise RuntimeError('Capture inputs differ from the current source implementation')
+    if any(entry['compatibility']['kio']['backend']!='apt' for entry in catalog['variants']):
+        raise RuntimeError('A DEB requires APT capture variants')
+    sdk=check_common_sdk('apt')
+    subprocess.run(['dpkg-checkbuilddeps'],cwd=ROOT,check=True)
+    env=os.environ|dict(WINIXCOPY_CAPTURE_BUNDLE=str(bundle),DEB_BUILD_OPTIONS='parallel='+str(args.jobs))
+    env.pop('WINIXCOPY_CAPTURE_LIBRARY',None)
+    env.pop('WINIXCOPY_JOB_BINDING_LIBRARY',None)
+    subprocess.run(['dpkg-buildpackage','-us','-uc','-b',*(['-nc'] if args.incremental else [])],cwd=ROOT,env=env,check=True)
+    version=subprocess.check_output(['dpkg-parsechangelog','-SVersion'],cwd=ROOT,text=True).strip()
+    architecture=subprocess.check_output(['dpkg-architecture','-qDEB_HOST_ARCH'],text=True).strip()
+    output=args.output_dir.resolve()
+    output.mkdir(parents=True,exist_ok=True)
+    artifacts=[]
+    for suffix in ['deb','changes','buildinfo']:
+        source=ROOT.parent/f'winix-copy_{version}_{architecture}.{suffix}'
+        if source.exists():
+            target=output/source.name
+            shutil.copy2(source,target)
+            artifacts.append(target)
+    archive=output/f'winix-copy_{version}.source.tar.xz'
+    with tarfile.open(archive,'w:xz') as tar:
+        def include(info):
+            parts=Path(info.name).parts
+            return None if any(part in {'__pycache__','.git','evidence'} for part in parts) else info
+        for name in ['CMakeLists.txt', 'LICENSE', 'README.md', 'install.sh', 'AGENTS.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'features.md', 'TODO-v0.2.0.md', '.gitignore', '.gitattributes', '.github', 'assets', 'cmake', 'src', 'plasma', 'tools', 'integrations', 'vendor', 'packaging', 'tests', 'docs']:
+            tar.add(ROOT/name,arcname=f'winix-copy-{version}/{name}',filter=include)
+        for name in ['control','changelog','rules','source','copyright','docs','winix-copy.manpages','links','winix-copy.lintian-overrides','postinst','prerm','postrm']:
+            tar.add(ROOT/'debian'/name,arcname=f'winix-copy-{version}/debian/{name}',filter=include)
+        tar.add(bundle,arcname=f'winix-copy-{version}/prebuilt-capture',filter=include)
+    artifacts.append(archive)
+    receipt=dict(version=version,architecture=architecture,sdk=sdk,capture=catalog,runtime_compilation=False,
+                 files={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in artifacts})
+    (output/'build-receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
+    (output/'SHA256SUMS').write_text(''.join(value+'  '+name+'\n' for name,value in receipt['files'].items()))
+    print('Prebuilt DEB:',output/f'winix-copy_{version}_{architecture}.deb')
+    print('Corresponding source inputs:',archive)
+
+
+if __name__=='__main__':
+    main()

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.winix.Copy</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Winix Copy</name>
+  <developer id="org.winix">
+    <name>JokanderX</name>
+  </developer>
+  <pkgname>winix-copy</pkgname>
+  <summary>Dedicated KDE file-operation progress and detailed logs</summary>
+  <description>
+    <p>Winix Copy presents native KDE jobs in one window with UI and UX enhancements inspired by Windows. It provides pause, resume, cancellation, transfer graphs and durable file logs, while preserving KDE's transfer engine and conflict dialogs.</p>
+    <p>Compatible native logging components are included prebuilt and selected automatically. No components are compiled on the user's machine.</p>
+  </description>
+  <launchable type="desktop-id">org.winix.Copy.desktop</launchable>
+  <releases>
+    <release version="0.1.0" date="2026-11-28" type="development">
+      <description>
+        <p>First public 0.1.0 Beta release.</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1" />
+  <url type="homepage">https://github.com/Winix-Project</url>
+  <url type="vcs-browser">https://github.com/Winix-Project/winix-copy</url>
+  <url type="bugtracker">https://github.com/Winix-Project/winix-copy/issues</url>
+  <update_contact>abrt2551@gmail.com</update_contact>
+</component>

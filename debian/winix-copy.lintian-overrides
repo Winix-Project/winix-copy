@@ -1,0 +1,5 @@
+# Local beta artifact, not a submission to the Debian/Ubuntu package archives.
+# This engineering candidate retains the earlier local contact metadata;
+# the agreed publication identity/contact changes are deferred.
+winix-copy: bogus-mail-host
+winix-copy: bogus-mail-host-in-debian-changelog

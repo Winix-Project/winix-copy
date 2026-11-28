@@ -1,0 +1,36 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Launch with a compatible installed precompiled logging pair."""
+import os
+from pathlib import Path
+import sys
+
+prefix = Path(__file__).resolve().parent.parent
+builtin = Path('@CMAKE_INSTALL_LIBDIR@') / 'winixcopy/capture'
+if not builtin.is_absolute():
+    builtin = prefix / builtin
+sys.path.insert(0, str(builtin))
+if len(sys.argv) < 2:
+    raise SystemExit('Usage: winix-copy-run APPLICATION [ARGUMENTS...]')
+env = os.environ.copy()
+cache = Path(env.get('XDG_CACHE_HOME', Path.home() / '.cache')) / 'winixcopy/capture'
+if 'LD_LIBRARY_PATH' in env:
+    paths = [path for path in env['LD_LIBRARY_PATH'].split(os.pathsep)
+             if not Path(path).resolve().is_relative_to(builtin.resolve())
+             and not Path(path).resolve().is_relative_to(cache.resolve())]
+    if paths:
+        env['LD_LIBRARY_PATH'] = os.pathsep.join(paths)
+    else:
+        env.pop('LD_LIBRARY_PATH')
+env.setdefault('WINIXCOPY_LOG_WRITER', str(prefix / 'bin/winix-copy-log-writer'))
+try:
+    from capture_maintenance import selected
+    directory = selected(prefix, builtin)
+    if directory:
+        env['LD_LIBRARY_PATH'] = str(directory) + (os.pathsep + env['LD_LIBRARY_PATH'] if env.get('LD_LIBRARY_PATH') else '')
+    else:
+        print('Winix Copy: a compatible prebuilt logging component is unavailable; this launch uses native system libraries. Update the Winix Copy package for detailed logs.', file=sys.stderr)
+except Exception as error:
+    # A logging-maintenance problem must never prevent opening the application.
+    print(f'Winix Copy: native launch; detailed logging support is unavailable ({error}).', file=sys.stderr)
+os.execvpe(sys.argv[1], sys.argv[1:], env)

@@ -1,0 +1,12 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+from pathlib import Path
+import sys
+
+prefix = Path(__file__).resolve().parent.parent
+capture = Path('@CMAKE_INSTALL_LIBDIR@') / 'winixcopy/capture'
+if not capture.is_absolute():
+    capture = prefix / capture
+sys.path.insert(0, str(capture))
+from capture_maintenance import main
+main()

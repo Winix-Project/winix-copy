@@ -1,0 +1,3 @@
+module org.winix.copybridge
+plugin winixcopybridge
+Forwarder 1.0 Forwarder.qml

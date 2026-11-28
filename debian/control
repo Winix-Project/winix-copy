@@ -1,0 +1,35 @@
+Source: winix-copy
+Section: utils
+Priority: optional
+Maintainer: JokanderX <abrt2551@gmail.com>
+Build-Depends: debhelper-compat (= 13), cmake, g++, make, python3,
+ libkf6kiocore6, libkf6jobwidgets6,
+ qt6-base-dev, qt6-declarative-dev, libkf6colorscheme-dev,
+ libkf6guiaddons-dev, libkf6windowsystem-dev, libkf6config-dev,
+ extra-cmake-modules, gettext, patch, dpkg-dev, pkgconf, xz-utils, libkf6archive-dev,
+ libkf6auth-dev, libkf6coreaddons-dev, libkf6crash-dev,
+ libkf6dbusaddons-dev, libkf6i18n-dev, libkf6service-dev, libkf6solid-dev,
+ libkf6widgetsaddons-dev, libkf6notifications-dev,
+ libmount-dev, libacl1-dev, libattr1-dev, libx11-dev, libxkbcommon-dev
+Homepage: https://github.com/Winix-Project
+Vcs-Git: https://github.com/Winix-Project/winix-copy.git
+Vcs-Browser: https://github.com/Winix-Project/winix-copy
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: winix-copy
+Architecture: any
+Conflicts: winixcopy
+Replaces: winixcopy
+Depends: ${shlibs:Depends}, ${misc:Depends}, ${winixcopy:floor},
+ python3 (>= 3.11), python3-dbus, dbus-user-session, dbus-daemon, systemd, init-system-helpers (>= 1.68),
+ plasma-workspace, kde-cli-tools, libkf6config-bin, kde-style-breeze,
+ qml6-module-qtquick, qt6-wayland, libqt6sql6-sqlite
+Description: Dedicated KDE file-operation progress and detailed logs
+ Winix Copy presents native KDE jobs in one window with UI and UX enhancements
+ inspired by Windows. It provides pause, resume, cancellation, transfer graphs
+ and durable file logs, while preserving KDE's transfer engine and conflict
+ dialogs.
+ .
+ Compatible native logging components are included prebuilt and selected
+ automatically. No components are compiled on the user's machine.

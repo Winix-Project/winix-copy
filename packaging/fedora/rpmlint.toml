@@ -1,0 +1,6 @@
+# This engineering candidate retains the deferred publication URL metadata.
+Filters = [
+  'no-url-tag$',
+  # Valid technical term missing from the original Fedora 41 dictionary.
+  'spelling-error.*prebuilt'
+]

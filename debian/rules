@@ -1,0 +1,41 @@
+#!/usr/bin/make -f
+include /usr/share/dpkg/architecture.mk
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+export PYTHONDONTWRITEBYTECODE = 1
+
+%:
+	dh $@ --buildsystem=cmake --builddirectory=build-deb
+
+override_dh_auto_configure:
+	python3 tools/package_capture.py check-sdk apt
+	python3 tools/deb_metadata.py --check
+	dh_auto_configure -- -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+	  -DWINIXCOPY_CAPTURE_LIBRARY="$(WINIXCOPY_CAPTURE_LIBRARY)" \
+	  -DWINIXCOPY_JOB_BINDING_LIBRARY="$(WINIXCOPY_JOB_BINDING_LIBRARY)" \
+	  -DWINIXCOPY_CAPTURE_BUNDLE_DIR="$(WINIXCOPY_CAPTURE_BUNDLE)" \
+	  -DWINIXCOPY_PLASMA_INSTALL_DIR="lib/$(DEB_HOST_MULTIARCH)/winixcopy/plasma"
+
+override_dh_auto_test:
+	python3 tests/capture_maintenance.py
+	python3 tests/capture_portability.py
+	python3 tests/capture_dependencies.py
+	python3 tests/capture_apt_sources.py
+
+override_dh_auto_install:
+	dh_auto_install --destdir=debian/winix-copy
+	python3 tools/deb_metadata.py --stage debian/winix-copy
+
+override_dh_makeshlibs:
+	dh_makeshlibs --no-scripts -Xwinixcopy/capture
+
+override_dh_shlibdeps:
+	dh_shlibdeps -Xwinixcopy/capture -- -xwinix-copy
+
+override_dh_strip:
+	dh_strip --no-automatic-dbgsym
+	if test -n "$(WINIXCOPY_CAPTURE_BUNDLE)"; then python3 tools/package_capture.py rehash debian/winix-copy/usr/lib/$(DEB_HOST_MULTIARCH)/winixcopy/capture > /dev/null; fi
+
+override_dh_dwz:
+	# The standalone beta contains stripped runtime files without a debug package.
+	:

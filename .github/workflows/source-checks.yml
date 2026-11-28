@@ -1,0 +1,24 @@
+name: Source and documentation checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: copy-source-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Validate public source and documentation
+        run: python3 -B tools/check-public-source.py
+      - name: Run publication and benchmark-plan regressions
+        run: python3 -B -m unittest discover -s tests -p 'test_publication.py' -v
+      - name: Read canonical product identity
+        run: python3 -B tools/product_metadata.py --display-version

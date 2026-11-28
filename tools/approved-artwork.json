@@ -1,0 +1,15 @@
+{
+  "review": "Selawik font digests remain pinned in the checker. Three founder-supplied JPEG captures were visually reviewed on 2026-11-28, Africa/Tunis; their original bytes are preserved.",
+  "readme_screenshots": {
+    "docs/images/screenshots/plasma-progress-before.jpg": "f1ebcf843f24369ea26afb95508cf00b2ed5decdb5491e15c8a4b2e76c1951ad",
+    "docs/images/screenshots/winix-copy-progress.jpg": "1ffb458d7713628af9d72a3584be212e39f63f7b21d04cfaab01885aea6df5c7",
+    "docs/images/screenshots/winix-copy-file-logs.jpg": "4e155bfe1c9e0a7839f566577c1908abf45b6fd3e4d5119f5f0991c9fd6e009c"
+  },
+  "readme_screenshot_review": {
+    "reviewed_local": "2026-11-28T15:49:08.250881+01:00",
+    "scope": "The three exact README captures, supplied by the founder.",
+    "privacy": "No readable credential values observed. Visible account paths and file names remain as supplied; no anonymization is claimed.",
+    "metadata": "Only standard JFIF/ICC/Adobe JPEG metadata accepted; EXIF/XMP/IPTC/comments rejected.",
+    "processing": "Byte-identical copies; no image generation, redaction, rescaling or cropping."
+  }
+}

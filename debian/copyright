@@ -1,0 +1,45 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Winix Copy
+Source: https://github.com/Winix-Project/winix-copy
+Upstream-Contact: JokanderX <abrt2551@gmail.com>
+
+Files: *
+Copyright: 2026 JokanderX
+License: GPL-3+
+ This program is free software: you can redistribute it and/or modify it
+ under the terms of the GNU General Public License as published by the Free
+ Software Foundation, either version 3 of the License, or any later version.
+ .
+ On Debian systems the complete license is in
+ /usr/share/common-licenses/GPL-3.
+
+Files: vendor/winix-colors/*
+Copyright: Winix Explorer contributors (see preserved per-file notices)
+License: GPL-2+
+ This component is distributed under the GNU General Public License,
+ version 2 or any later version. Complete notices are included in
+ /usr/share/winixcopy/licenses/winix-colors/COPYING.
+ .
+ On Debian systems the complete license is in
+ /usr/share/common-licenses/GPL-2.
+
+Files: assets/fonts/*
+Copyright: 2015 Microsoft Corporation
+License: OFL-1.1
+ The complete SIL Open Font License is included in
+ /usr/share/winixcopy/licenses/selawik/LICENSE.txt.
+
+Files: integrations/kio/*
+Copyright: KDE contributors and JokanderX
+License: LGPL-2.1+
+ These integration sources preserve the LGPL-2.1-or-later notices.
+ On Debian systems the complete license is in
+ /usr/share/common-licenses/LGPL-2.1.
+
+Files: native-capture/* prebuilt-capture/*
+Copyright: KDE contributors (see native package copyright files)
+License: native-KDE-licenses
+ Private native KIOCore and KJobWidgets libraries retain their upstream
+ copyright and license notices, installed under
+ /usr/share/winixcopy/licenses/native-capture/. Their exact source packages,
+ modifications and build recipes accompany the corresponding source archive.

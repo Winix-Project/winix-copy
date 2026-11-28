@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability privately
+    url: mailto:abrt2551@gmail.com
+    about: Contact JokanderX without posting sensitive logs, documents or exploit details in a public issue.

@@ -1,0 +1,4 @@
+#!/usr/bin/python3
+"""Build exact JobView/log binding from the installed native KJobWidgets package."""
+from capture_build import main
+main('jobwidgets')

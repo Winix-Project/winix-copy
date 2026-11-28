@@ -1,0 +1,4 @@
+#!/usr/bin/python3
+"""Build KIO capture from the installed native package, at the common baseline."""
+from capture_build import main
+main('kio')

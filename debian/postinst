@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+
+# Retire legacy compilation units; binary packages use installed ready pairs.
+#DEBHELPER#
+
+case "$1" in
+    configure|abort-upgrade|abort-deconfigure|abort-remove)
+        if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
+            deb-systemd-invoke --user daemon-reload >/dev/null || true
+            deb-systemd-invoke --user stop winixcopy-capture.timer winixcopy-capture.service >/dev/null 2>&1 || true
+            systemctl --global disable winixcopy-capture.timer >/dev/null 2>&1 || true
+        fi
+        ;;
+esac

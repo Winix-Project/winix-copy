@@ -1,0 +1,20 @@
+name: Feature request
+description: Describe a user workflow and the behavior you would like.
+body:
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Workflow or problem
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Proposed behavior
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Environment and relevant context
+      description: Include the version and distribution when relevant. Share non-sensitive examples.

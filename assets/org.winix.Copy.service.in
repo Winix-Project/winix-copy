@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=org.winix.Copy
+Exec=@CMAKE_INSTALL_FULL_BINDIR@/winix-copy --background

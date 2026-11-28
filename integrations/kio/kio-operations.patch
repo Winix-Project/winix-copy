@@ -1,0 +1,135 @@
+--- a/src/core/deletejob.cpp
++++ b/src/core/deletejob.cpp
+@@ -8,6 +8,7 @@
+ */
+ 
+ #include "deletejob.h"
++#include "capture.h"
+ 
+ #include "../utils_p.h"
+ #include "job.h" // buildErrorString
+@@ -149,6 +151,7 @@
+ {
+     Q_D(DeleteJob);
+ 
++    if (WinixCopyLog::Capture::enabled()) d->m_winixcopyLog = new WinixCopyLog::Capture(this, QStringLiteral("Delete"));
+     d->m_reportTimer = new QTimer(this);
+     connect(d->m_reportTimer, &QTimer::timeout, this, [d]() {
+         d->slotReport();
+@@ -181,6 +184,11 @@
+ 
+ void DeleteJobPrivate::slotStart()
+ {
++    Q_Q(DeleteJob);
++    if (m_winixcopyLog) {
++        if (!m_winixcopyLog->prepare(m_srcList, {}, false, [this] { slotStart(); })) return;
++        if (!m_winixcopyLog->healthy() && qEnvironmentVariableIntValue("WINIXCOPY_LOG_STOP_ON_FAILURE")) { q->kill(KJob::EmitResult); return; }
++    }
+     statNextSrc();
+ }
+ 
+@@ -387,6 +396,7 @@
+             it = symlinks.begin(); // Pick up a symlink to delete
+         }
+         m_currentURL = (*it);
++        if (m_winixcopyLog) m_winixcopyLog->start(m_currentURL, {}, isLink ? QStringLiteral("Symbolic link") : QStringLiteral("File"), -1);
+ 
+         // If local file, try do it directly
+         if (m_currentURL.isLocalFile()) {
+@@ -442,6 +453,7 @@
+         // Take first dir to delete out of list - last ones first !
+         QList<QUrl>::iterator it = --dirs.end();
+         m_currentURL = (*it);
++        if (m_winixcopyLog) m_winixcopyLog->start(m_currentURL, {}, QStringLiteral("Directory"), 0);
+         // If local dir, try to rmdir it directly
+         if (m_currentURL.isLocalFile()) {
+             // delete it on separate worker thread
+--- a/src/core/batchrenamejob.cpp
++++ b/src/core/batchrenamejob.cpp
+@@ -6,6 +6,7 @@
+ */
+ 
+ #include "batchrenamejob.h"
++#include "capture.h"
+ 
+ #include "copyjob.h"
+ #include "job_p.h"
+@@ -114,6 +116,7 @@
+     : Job(dd)
+ {
+     Q_D(BatchRenameJob);
++    if (WinixCopyLog::Capture::enabled()) d->m_winixcopyLog = new WinixCopyLog::Capture(this, QStringLiteral("Rename"));
+     connect(&d->m_reportTimer, &QTimer::timeout, this, [this]() {
+         d_func()->slotReport();
+     });
+@@ -156,6 +159,10 @@
+ void BatchRenameJobPrivate::slotStart()
+ {
+     Q_Q(BatchRenameJob);
++    if (m_winixcopyLog) {
++        if (!m_winixcopyLog->prepare(m_srcList, {}, false, [this] { slotStart(); })) return;
++        if (!m_winixcopyLog->healthy() && qEnvironmentVariableIntValue("WINIXCOPY_LOG_STOP_ON_FAILURE")) { q->kill(KJob::EmitResult); return; }
++    }
+ 
+     if (m_listIterator == m_srcList.constBegin()) { //  emit total
+         q->setTotalAmount(KJob::Items, m_srcList.count());
+@@ -199,6 +209,10 @@
+ void BatchRenameJob::slotResult(KJob *job)
+ {
+     Q_D(BatchRenameJob);
++    if (d->m_winixcopyLog) {
++        if (job->error()) d->m_winixcopyLog->sourceError(d->m_oldUrl, job->errorString(), job->error());
++        else d->m_winixcopyLog->completed(d->m_oldUrl, d->m_newUrl, false, true);
++    }
+     if (job->error()) {
+         d->m_reportTimer.stop();
+         d->slotReport();
+--- a/src/core/restorejob.cpp
++++ b/src/core/restorejob.cpp
+@@ -26,6 +27,7 @@
+         , m_flags(flags)
+     {
+     }
++    WinixCopyLog::Capture *m_winixcopyLog = nullptr;
+     QList<QUrl> m_urls;
+     QList<QUrl>::const_iterator m_urlsIterator;
+     int m_progress;
+@@ -49,6 +51,7 @@
+     : Job(dd)
+ {
+     Q_D(RestoreJob);
++    if (WinixCopyLog::Capture::enabled()) d->m_winixcopyLog = new WinixCopyLog::Capture(this, QStringLiteral("Restore"));
+     QTimer::singleShot(0, this, [d]() {
+         d->slotStart();
+     });
+@@ -61,6 +64,10 @@
+ void RestoreJobPrivate::slotStart()
+ {
+     Q_Q(RestoreJob);
++    if (m_winixcopyLog) {
++        if (!m_winixcopyLog->prepare(m_urls, {}, false, [this] { slotStart(); })) return;
++        if (!m_winixcopyLog->healthy() && qEnvironmentVariableIntValue("WINIXCOPY_LOG_STOP_ON_FAILURE")) { q->kill(KJob::EmitResult); return; }
++    }
+     if (m_urlsIterator == m_urls.constBegin()) { // first time: emit total
+         q->setTotalAmount(KJob::Files, m_urls.count());
+     }
+@@ -71,6 +78,7 @@
+         QByteArray packedArgs;
+         QDataStream stream(&packedArgs, QIODevice::WriteOnly);
+         stream << int(3) << url;
++        if (m_winixcopyLog) m_winixcopyLog->start(url, m_winixcopyLog->destinationFor(url), {}, -1);
+         KIO::Job *job = KIO::special(url, packedArgs, m_flags);
+         q->addSubjob(job);
+         q->setProcessedAmount(KJob::Files, q->processedAmount(KJob::Files) + 1);
+@@ -85,6 +93,11 @@
+ void RestoreJob::slotResult(KJob *job)
+ {
+     Q_D(RestoreJob);
++    if (d->m_winixcopyLog) {
++        const QUrl source = *d->m_urlsIterator;
++        if (job->error()) d->m_winixcopyLog->sourceError(source, job->errorString(), job->error());
++        else d->m_winixcopyLog->completed(source, d->m_winixcopyLog->destinationFor(source), false, true);
++    }
+     if (job->error()) {
+         qCDebug(KIO_CORE) << job->errorString();
+         KIO::Job::slotResult(job); // will set the error and emit result(this)

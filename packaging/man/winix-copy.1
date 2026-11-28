@@ -1,0 +1,67 @@
+.TH WINIX-COPY 1 "2026-11-27" "Winix Copy" "User Commands"
+.SH NAME
+winix-copy, winix-copy-run, winix-copy-integration, winix-copy-capture-maintenance, winix-copy-log-writer \- KDE file operation progress and durable logs
+.SH SYNOPSIS
+.B winix-copy
+.RI [ options ]
+.br
+.B winix-copy-run
+.I application
+.RI [ arguments... ]
+.br
+.B winix-copy-integration
+.RB { install | remove | status }
+.SH DESCRIPTION
+Winix Copy displays native KDE jobs with transfer graphs, pause, resume,
+cancellation and durable file logs. KDE retains responsibility for the file
+operation and its conflict and authentication dialogs.
+.SH OPTIONS
+.TP
+.B --enable
+Install or refresh the current user's Plasma integration and enable it.
+The first installation requires one Plasma reload, normally logout/login.
+.TP
+.B --disable
+Return job presentation to native Plasma progress.
+.TP
+.B --background
+Keep the viewer available without opening its window.
+.TP
+.B --status
+Print the current state as JSON.
+.TP
+.B --standalone
+Use Winix Copy's independent taskbar identity at startup.
+.TP
+.BI --configure-window " JSON"
+Save window preferences using a JSON object.
+.TP
+.BI --configure-logs " JSON"
+Save log preferences using a JSON object.
+.TP
+.BI --screenshot " FILE.png"
+Save the displayed window as a PNG image.
+.TP
+.BI --control " TOKEN,ACTION"
+Control a native job using its token and supported action.
+.SH NATIVE LOGGING
+Use winix-copy-run to launch an application with a compatible installed prebuilt
+logging pair. Components are selected automatically and verified together.
+No compiler, development packages, source downloads or compilation timer are
+required on the user's machine.
+.PP
+If no compatible component is installed, the launcher reports that detailed
+logging needs a Winix Copy package update. The application uses native system
+libraries and explicitly identified overall operation records. Existing
+transfers are not restarted.
+.PP
+winix-copy-capture-maintenance and winix-copy-log-writer are internal service
+helpers. Normal use does not require invoking them directly.
+.SH FILES
+Preferences, logs and recovery journals follow XDG user directories.
+System package installation and removal do not delete these user files.
+.SH SEE ALSO
+.BR systemctl (1),
+.BR apt (8),
+.BR dnf (8),
+.BR rpm (8)

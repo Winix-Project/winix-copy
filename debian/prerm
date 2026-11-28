@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    remove|upgrade|deconfigure)
+        if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
+            # Stop maintenance only. Viewers, SQL recovery services and native
+            # user transfers are separate processes and remain untouched.
+            deb-systemd-invoke --user stop winixcopy-capture.timer winixcopy-capture.service >/dev/null 2>&1 || true
+        fi
+        ;;
+esac
+
+#DEBHELPER#

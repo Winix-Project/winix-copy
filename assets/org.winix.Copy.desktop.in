@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+Name=Winix Copy
+Comment=File operation progress in a dedicated window
+Comment[ar]=تقدم عمليات الملفات في نافذة مستقلة
+Exec=@CMAKE_INSTALL_FULL_BINDIR@/winix-copy
+Icon=org.winix.Copy
+Terminal=false
+Categories=Utility;
+StartupNotify=true
+Actions=Enable;Disable;
+
+[Desktop Action Enable]
+Name=Enable Winix Copy
+Name[ar]=تفعيل Winix Copy
+Exec=@CMAKE_INSTALL_FULL_BINDIR@/winix-copy --enable
+
+[Desktop Action Disable]
+Name=Disable Winix Copy
+Name[ar]=تعطيل Winix Copy
+Exec=@CMAKE_INSTALL_FULL_BINDIR@/winix-copy --disable

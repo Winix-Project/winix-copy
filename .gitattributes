@@ -1,0 +1,19 @@
+* text=auto
+*.py text eol=lf
+*.sh text eol=lf
+*.cmake text eol=lf
+CMakeLists.txt text eol=lf
+*.qml text eol=lf
+*.svg text eol=lf
+*.ttf binary
+*.png binary
+*.jpg binary
+/qa export-ignore
+/work export-ignore
+/dist export-ignore
+/docs/evidence export-ignore
+/TRASH-speed-experiments.md export-ignore
+/README.old.md export-ignore
+
+# Preserve required single-space context lines in native source patches.
+*.patch whitespace=-blank-at-eol,-blank-at-eof

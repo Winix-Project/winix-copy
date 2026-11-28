@@ -1,0 +1,24 @@
+name: Bug report
+description: Report a reproducible Winix Copy problem using non-sensitive examples.
+body:
+  - type: textarea
+    id: environment
+    attributes:
+      label: Version and environment
+      description: Product/Beta version, source revision or exact package hash, distribution, Qt/KDE versions and X11/Wayland session.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction and expected behavior
+      description: Identify the originating application, operation and logging state. Use synthetic files.
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed behavior and checks
+      description: Distinguish file-operation results, progress presentation and log recording. Redact personal paths and credentials.
+    validations:
+      required: true

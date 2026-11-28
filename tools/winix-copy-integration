@@ -1,0 +1,269 @@
+#!/usr/bin/python3
+"""Install a version-checked, user-local Plasma presentation overlay. No KIO changes."""
+import argparse
+import configparser
+from contextlib import ExitStack
+import datetime
+import hashlib
+import json
+import os
+import re
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+APPLET = "org.kde.plasma.notifications"
+MARKER = ".winixcopy-overlay.json"
+RULE = "winixcopy-progress-window"
+HOST_DESKTOP = "org.winix.Explorer"
+GENERATOR = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+
+def roots():
+    return (Path(os.environ.get("XDG_DATA_HOME", Path.home()/".local/share")),
+            Path(os.environ.get("XDG_CONFIG_HOME", Path.home()/".config")))
+
+def replace_once(text, old, new):
+    if text.count(old) != 1:
+        raise RuntimeError("This Plasma version has an unfamiliar notification layout; no files were changed.")
+    return text.replace(old, new, 1)
+
+def start_packaged_monitor(prefix):
+    # Kept as a no-op for the existing enable/disable transaction. Runtime
+    # components are delivered prebuilt; there is no compilation monitor.
+    return
+
+def host_installed(data):
+    locations = [data] + [Path(p) for p in os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":") if p]
+    return any((p/"applications"/(HOST_DESKTOP+".desktop")).is_file() for p in locations)
+
+def write_badge(key, arguments):
+    # KConfig's notification signal predates kwriteconfig6's --notify option.
+    # Detect the CLI capability, retaining live changes on the common baseline.
+    supports_notify = '--notify' in subprocess.check_output(['kwriteconfig6', '--help'], text=True)
+    if supports_notify:
+        subprocess.run(['kwriteconfig6', *key, '--notify', *arguments], check=True)
+        return
+    try:
+        import dbus
+        from dbus.lowlevel import SignalMessage
+    except ImportError as error:
+        raise RuntimeError('Live KDE configuration updates require the python3-dbus package.') from error
+    subprocess.run(['kwriteconfig6', *key, *arguments], check=True)
+    message = SignalMessage('/plasmanotifyrc', 'org.kde.kconfig.notify', 'ConfigChanged')
+    changes = dbus.Dictionary({
+        'Applications\x1d' + HOST_DESKTOP: dbus.Array([dbus.ByteArray(b'ShowBadges')], signature='ay')
+    }, signature='saay')
+    message.append(changes, signature='a{saay}')
+    connection = dbus.SessionBus()
+    connection.send_message(message)
+    connection.flush()
+
+
+def host_badge(action):
+    # Use Plasma's per-application setting, including live change notifications.
+    # Record the old value once, and restore it on uninstall if it is still ours.
+    data, _ = roots()
+    saved = data/"winixcopy/winixexplorer-badge.json"
+    key = ["--file", "plasmanotifyrc", "--group", "Applications", "--group", HOST_DESKTOP, "--key", "ShowBadges"]
+    def read():
+        return subprocess.check_output(["kreadconfig6", *key, "--default", "__winixcopy_absent__"], text=True).strip()
+    if action == "remove":
+        if not saved.exists(): return
+        previous = json.loads(saved.read_text())["previous"]
+        if read() == "false":
+            arguments = ["--delete"] if previous == "__winixcopy_absent__" else [previous]
+            write_badge(key, arguments)
+        saved.unlink()
+        return
+    if not host_installed(data): return
+    if not saved.exists():
+        previous = read()
+        saved.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode="w", dir=saved.parent, delete=False) as f:
+            temporary = Path(f.name)
+            json.dump({"format": 1, "previous": previous}, f)
+            f.write("\n")
+        temporary.replace(saved)
+    write_badge(key, ["--type", "bool", "false"])
+
+def generate_overlay(source, dest, bridge, source_identity=None):
+    shutil.copytree(source, dest, symlinks=False)
+    globals_file = dest/"contents/ui/global/Globals.qml"
+    main_file = dest/"contents/ui/main.qml"
+    original_globals = globals_file.read_text()
+    original_main = main_file.read_text()
+    # Compiled applets import their own resource module. The user overlay must
+    # resolve those types and its Globals singleton from this local copy.
+    qmldir = dest/"contents/ui/qmldir"
+    module = 'plasma.applet.org.kde.plasma.notifications'
+    compiled = qmldir.is_file() and ('module ' + module) in qmldir.read_text()
+    local_types = set(re.findall(r'^(?:singleton )?(\w+) [\d.]+ ', qmldir.read_text(), re.M)) if compiled else set()
+    for path in (dest/"contents/ui").rglob("*.qml"):
+        relative = os.path.relpath(dest/"contents/ui", path.parent)
+        text = path.read_text()
+        aliases = re.findall(r'^import ' + re.escape(module) + r' as (\w+)\s*$', text, re.M)
+        for alias in aliases:
+            # QML components/Globals come from the overlay; C++ types remain
+            # provided by the installed native module, without copying its ABI.
+            text = re.sub(r'(?<![\w.])' + re.escape(alias) + r'\.([A-Z]\w*)',
+                          lambda match: match[0] if match[1] in local_types else 'WinixNativeNotifications.' + match[1], text)
+        text = re.sub(r'^import ' + re.escape(module) + r'(?=\s|$)',
+                      'import "' + relative + '"', text, flags=re.M)
+        if aliases:
+            text = text.replace('import "' + relative + '" as ' + aliases[0],
+                                'import ' + module + ' as WinixNativeNotifications\nimport "' + relative + '" as ' + aliases[0], 1)
+        if compiled:
+            # A qualified factory filename below changes Plasma's implicit
+            # translation domain. Preserve the original installed catalogs.
+            text = re.sub(r'(?<![\w.])i18n(cp|c|p)?\(',
+                          lambda match: 'i18nd' + (match[1] or '') + '("plasma_applet_org.kde.plasma.notifications", ', text)
+        path.write_text(text)
+    if qmldir.is_file():
+        qmldir.write_text(re.sub(r'^(?:module|prefer) [^\n]*\n', '', qmldir.read_text(), flags=re.M))
+    if compiled:
+        metadata = dest/"metadata.json"
+        value = json.loads(metadata.read_text())
+        # Select the same native C++ factory by its explicit library filename.
+        # Its qualified resource root has no embedded QML, so Plasma uses this
+        # user package. Keep the real ID for saved panels and future logins.
+        value["X-Plasma-RootPath"] = APPLET + ".so"
+        metadata.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
+    text = replace_once(globals_file.read_text(), 'import ".."\n', 'import ".."\nimport "../winixcopy" as WinixCopy\n')
+    text = replace_once(text, '    id: globals\n', '    id: globals\n\n    readonly property bool winixcopyActive: winixcopyForwarder.active\n    property QtObject winixcopyForwarder: WinixCopy.Forwarder { }\n')
+    setting = 'globals.notificationSettings.jobsInNotifications' if 'showJobs: globals.notificationSettings.jobsInNotifications' in text else 'notificationSettings.jobsInNotifications'
+    text = replace_once(text, 'showJobs: ' + setting, 'showJobs: ' + setting + ' && !globals.winixcopyActive')
+    main = main_file.read_text()
+    singleton = 'Notifications.Globals' if re.search(r'\bNotifications\.Globals\b', main) else 'Globals'
+    main = replace_once(main, 'showJobs: notificationSettings.jobsInNotifications', 'showJobs: notificationSettings.jobsInNotifications && !' + singleton + '.winixcopyActive')
+    bridge_dest = dest/"contents/ui/winixcopy"
+    shutil.copytree(bridge, bridge_dest)
+    globals_file.write_text(text)
+    main_file.write_text(main)
+    manifest = {"format":2,"generator_sha256":GENERATOR,"source":source_identity or str(source),"created":datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "source_sha256":{"Globals.qml":hashlib.sha256(original_globals.encode()).hexdigest(),
+                         "main.qml":hashlib.sha256(original_main.encode()).hexdigest()}}
+    try:
+        manifest["plasma_package"] = subprocess.check_output(["dpkg-query","-W","-f=${Version}","plasma-workspace"],text=True).strip()
+    except (OSError, subprocess.CalledProcessError):
+        pass
+    (dest/MARKER).write_text(json.dumps(manifest,indent=2)+"\n")
+
+def rule(action):
+    # KConfig tools preserve unrelated window rules and escaping.
+    def read(group,key):
+        return subprocess.check_output(["kreadconfig6","--file","kwinrulesrc","--group",group,"--key",key],text=True).strip()
+    def write(group,key,value):
+        subprocess.run(["kwriteconfig6","--file","kwinrulesrc","--group",group,"--key",key,str(value)],check=True)
+    if not shutil.which("kwriteconfig6"):
+        return
+    groups=[g for g in read("General","rules").split(",") if g]
+    if action=="install":
+        if RULE not in groups: groups.append(RULE)
+        for key,value in {"Description":"Winix Copy initial position", "wmclass":r"^(org\.winix\.Copy|org\.winix\.Explorer)$", "wmclassmatch":3,
+                          "title":"^(Winix Copy|.* — Winix Copy)$", "titlematch":3,
+                          "position":"64,64","positionrule":3}.items(): write(RULE,key,value)
+    else:
+        groups=[g for g in groups if g!=RULE]
+        # Leaving an unreferenced group is harmless; do not edit KConfig's file format manually.
+    write("General","rules",",".join(groups))
+    qdbus = shutil.which("qdbus6") or shutil.which("qdbus-qt6") or shutil.which("/usr/lib64/qt6/bin/qdbus") or shutil.which("/usr/lib/qt6/bin/qdbus")
+    if qdbus:
+        subprocess.run([qdbus,"org.kde.KWin","/KWin","reconfigure"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+
+def main(context):
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("action",choices=["install","remove","status","stage"])
+    p.add_argument("--source",type=Path)
+    p.add_argument("--bridge",type=Path)
+    p.add_argument("--output",type=Path)
+    args=p.parse_args()
+    native_source = Path("/usr/share/plasma/plasmoids")/APPLET
+    args.source = args.source or native_source
+    source_identity = None
+    data,config=roots()
+    target=data/"plasma/plasmoids"/APPLET
+    prefix=Path(__file__).resolve().parent.parent
+    bridge_dir = "@WINIXCOPY_PLASMA_INSTALL_DIR@"
+    if bridge_dir.startswith("@"):
+        bridge_dir = "share/winixcopy/plasma"  # Unconfigured source-tree invocation.
+    bridge=args.bridge or prefix/bridge_dir
+    if args.action=="status":
+        print(json.dumps({"installed":(target/MARKER).exists(),"path":str(target),"source":str(args.source)}))
+        return
+    if args.action=="remove":
+        if target.exists() and not (target/MARKER).exists():
+            raise RuntimeError("Refusing to remove a notification applet not installed by Winix Copy.")
+        if target.exists(): shutil.rmtree(target)
+        host_badge("remove")
+        rule("remove")
+        print("Winix Copy presentation overlay removed. Reload Plasma to use the system package.")
+        return
+    if not (bridge/"libwinixcopybridge.so").is_file(): raise RuntimeError("The Winix Copy bridge is not installed: "+str(bridge))
+    if args.source == native_source and not args.source.is_dir():
+        temporary = Path(context.enter_context(tempfile.TemporaryDirectory(prefix="winixcopy-native-applet-")))
+        args.source = temporary/APPLET
+        helper = prefix/"@WINIXCOPY_APPLET_SOURCE@"
+        if not helper.is_file():
+            helper = bridge.parent/"winix-copy-applet-source"  # Source-build tests.
+        source_identity = subprocess.check_output([str(helper), str(args.source)], text=True).strip()
+    if args.action=="stage":
+        if not args.output: p.error("stage requires --output")
+        generate_overlay(args.source,args.output,bridge,source_identity)
+        return
+    if target.exists() and not (target/MARKER).exists():
+        raise RuntimeError("A user notification applet already exists. Winix Copy will not overwrite it.")
+    if (target/MARKER).exists():
+        old=json.loads((target/MARKER).read_text())
+        current={"Globals.qml":hashlib.sha256((args.source/"contents/ui/global/Globals.qml").read_bytes()).hexdigest(),
+                 "main.qml":hashlib.sha256((args.source/"contents/ui/main.qml").read_bytes()).hexdigest()}
+        if old.get("format")==2 and old.get("generator_sha256")==GENERATOR and old.get("source_sha256",{})==current:
+            # Refresh our own plugin/UI without replacing unrelated upstream code.
+            local=target/"contents/ui/winixcopy"
+            local.mkdir(exist_ok=True)
+            files=[f for f in bridge.iterdir() if f.is_file()]
+            if all((local/f.name).is_file() and hashlib.sha256(f.read_bytes()).digest()==hashlib.sha256((local/f.name).read_bytes()).digest() for f in files):
+                host_badge("install")
+                rule("install")
+                start_packaged_monitor(prefix)
+                print("Winix Copy integration is already installed.")
+                return
+            for source_file in bridge.iterdir():
+                if not source_file.is_file(): continue
+                with tempfile.NamedTemporaryFile(dir=local,delete=False) as output:
+                    temporary=Path(output.name)
+                try:
+                    shutil.copy2(source_file,temporary)
+                    temporary.replace(local/source_file.name)
+                finally:
+                    temporary.unlink(missing_ok=True)
+            host_badge("install")
+            rule("install")
+            start_packaged_monitor(prefix)
+            print("Winix Copy integration is installed. Reload Plasma once after installation or upgrade.")
+            return
+    target.parent.mkdir(parents=True,exist_ok=True)
+    temp=Path(tempfile.mkdtemp(prefix=".winixcopy-stage-",dir=target.parent))
+    staged=temp/APPLET
+    try:
+        generate_overlay(args.source,staged,bridge,source_identity)
+        if target.exists():
+            backup=data/"winixcopy/backups"/datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+            backup.parent.mkdir(parents=True,exist_ok=True)
+            target.rename(backup)
+        staged.rename(target)
+    finally:
+        shutil.rmtree(temp,ignore_errors=True)
+    host_badge("install")
+    rule("install")
+    start_packaged_monitor(prefix)
+    print("Installed the user-local Winix Copy presentation overlay. Reload Plasma once to load it.")
+
+if __name__=="__main__":
+    try:
+        with ExitStack() as context:
+            main(context)
+    except (OSError,ValueError,RuntimeError,subprocess.CalledProcessError) as error:
+        print("Winix Copy integration: "+str(error),file=sys.stderr)
+        sys.exit(1)

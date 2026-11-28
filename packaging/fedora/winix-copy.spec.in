@@ -1,0 +1,133 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# One Fedora 41 baseline binary; private Python helpers have no Python ABI pin.
+%global debug_package %{nil}
+%global __brp_python_bytecompile %{nil}
+%global __provides_exclude_from ^%{_libdir}/winixcopy/.*$
+%global __requires_exclude_from ^%{_libdir}/winixcopy/capture/.*[.]so[.]6$
+
+Name:           @NAME@
+Version:        @VERSION@
+Release:        @RELEASE@
+Summary:        @SUMMARY@
+Packager:       @PACKAGER@
+Vendor:         @VENDOR@
+URL:            @HOMEPAGE@
+BugURL:         @BUGURL@
+# Retire the legacy name; every archived Winix Copy RPM uses version 0.1.0.
+Obsoletes:      winixcopy < 0.1.1
+License:        GPL-3.0-or-later AND GPL-2.0-or-later AND LGPL-2.1-or-later AND OFL-1.1
+Source0:        %{name}-%{version}-source.tar.xz
+ExclusiveArch:  x86_64
+@BUILD_REQUIRES@
+@RUNTIME_REQUIRES@
+Requires:       qt6-qtbase >= @QT_MIN@
+Requires:       kf6-kio-core-libs >= @KF_MIN@
+Requires:       kf6-kjobwidgets >= @KF_MIN@
+%{?systemd_requires}
+
+%description
+@DESCRIPTION@
+
+%prep
+%setup -q
+
+%build
+python3 tools/package_capture.py check-sdk dnf
+python3 tools/package_capture.py check prebuilt-capture/runtime > /dev/null
+%cmake -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release \
+    -DWINIXCOPY_CAPTURE_BUNDLE_DIR="$PWD/prebuilt-capture" \
+    -DWINIXCOPY_PLASMA_INSTALL_DIR="%{_libdir}/winixcopy/plasma"
+%cmake_build
+
+%install
+%cmake_install
+install -D -m 644 packaging/man/winix-copy.1 %{buildroot}%{_mandir}/man1/winix-copy.1
+gzip -n -9 %{buildroot}%{_mandir}/man1/winix-copy.1
+for name in winix-copy-run winix-copy-integration winix-copy-capture-maintenance winix-copy-log-writer; do
+    ln -s winix-copy.1.gz %{buildroot}%{_mandir}/man1/$name.1.gz
+done
+install -D -m 755 packaging/fedora/user-units.sh %{buildroot}%{_libexecdir}/winixcopy/user-units
+install -D -m 644 LICENSE %{buildroot}%{_licensedir}/%{name}/LICENSE
+# Private imports are modules; the separately installed CLI keeps its shebang.
+python3 - <<'PYINSTALL'
+from pathlib import Path
+import hashlib, os, shutil
+root=Path('%{buildroot}')
+modules=root/'%{_libdir}'.lstrip('/')/'winixcopy/capture'
+for name in ['capture_platform.py','capture_bundle.py','capture_maintenance.py']:
+    path=modules/name
+    data=path.read_bytes()
+    if data.startswith(b'#!'):path.write_bytes(data.split(b'\n',1)[1])
+# Preserve every original license path, with shared text in one owned store.
+licenses=root/'%{_datadir}'.lstrip('/')/'winixcopy/licenses'
+public=root/'%{_licensedir}'.lstrip('/')/'%{name}/LICENSE'
+groups={}
+for path in [public,*sorted(licenses.rglob('*'))]:
+    if not path.is_file() or path.is_symlink():continue
+    info=path.stat()
+    key=(info.st_size,info.st_mode & 0o7777,hashlib.sha256(path.read_bytes()).digest())
+    groups.setdefault(key,[]).append(path)
+for key,paths in groups.items():
+    if len(paths)<2:continue
+    if public in paths:
+        target=public
+    else:
+        target=licenses/'common'/(key[2].hex()+'.txt')
+        target.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copy2(paths[0],target)
+    for path in paths:
+        if path==target:continue
+        path.unlink();path.symlink_to(os.path.relpath(target,path.parent))
+PYINSTALL
+strip --strip-unneeded \
+    %{buildroot}%{_bindir}/winix-copy \
+    %{buildroot}%{_bindir}/winix-copy-log-writer \
+    %{buildroot}%{_libdir}/winixcopy/plasma/libwinixcopybridge.so \
+    %{buildroot}%{_libexecdir}/winixcopy/winix-copy-applet-source \
+    %{buildroot}%{_libexecdir}/winixcopy/winix-copy-capture-check
+
+%check
+python3 tests/capture_maintenance.py
+python3 tests/capture_portability.py
+python3 tests/capture_dependencies.py
+python3 tests/capture_apt_sources.py
+python3 tools/package_capture.py rehash %{buildroot}%{_libdir}/winixcopy/capture > /dev/null
+
+%pre
+if [ -x %{_libexecdir}/winixcopy/user-units ]; then
+    %{_libexecdir}/winixcopy/user-units stop || :
+fi
+
+%post
+%{_libexecdir}/winixcopy/user-units stop || :
+systemctl --global disable winixcopy-capture.timer >/dev/null 2>&1 || :
+/usr/lib/systemd/systemd-update-helper user-reload >/dev/null 2>&1 || :
+
+%preun
+if [ "$1" -eq 0 ] && [ -x %{_libexecdir}/winixcopy/user-units ]; then
+    %{_libexecdir}/winixcopy/user-units stop || :
+fi
+
+%postun
+/usr/lib/systemd/systemd-update-helper user-reload >/dev/null 2>&1 || :
+
+%files
+%license %{_licensedir}/%{name}/LICENSE
+%doc README.md docs/prebuilt-capture-20261127.md
+%{_bindir}/winix-copy
+%{_bindir}/winix-copy-log-writer
+%{_bindir}/winix-copy-run
+%{_bindir}/winix-copy-integration
+%{_bindir}/winix-copy-capture-maintenance
+%{_libexecdir}/winixcopy
+%{_libdir}/winixcopy
+%{_datadir}/winixcopy
+%{_datadir}/metainfo/org.winix.Copy.metainfo.xml
+%{_datadir}/applications/org.winix.Copy.desktop
+%{_datadir}/dbus-1/services/org.winix.Copy.service
+%{_datadir}/icons/hicolor/scalable/apps/org.winix.Copy.svg
+%{_mandir}/man1/winix-copy*.1*
+
+%changelog
+* Sat Nov 28 2026 JokanderX <abrt2551@gmail.com> - @VERSION@-@RELEASE@
+- One Fedora 41 baseline package with prebuilt native logging components.

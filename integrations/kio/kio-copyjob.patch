@@ -1,0 +1,75 @@
+--- a/src/core/copyjob.cpp
++++ b/src/core/copyjob.cpp
+@@ -55,2 +55,3 @@
+ #include "job_p.h"
++#include "capture.h"
+ #include <KFileSystemType>
+@@ -441,2 +443,3 @@
+     setProperty("destUrl", d_func()->m_dest.toString());
++    if (WinixCopyLog::Capture::enabled()) d->m_winixcopyLog = new WinixCopyLog::Capture(this, d->m_mode, d->m_asMethod);
+     QTimer::singleShot(0, this, [d]() {
+@@ -822,2 +834,3 @@
+ {
++    if (m_winixcopyLog) m_winixcopyLog->inventoryError(subJob->url(), subJob->errorString());
+     const QUrl &url = subJob->url();
+@@ -918,2 +931,5 @@
+         qCDebug(KIO_COPYJOB_DEBUG) << " " << info.uSource << "->" << info.uDest;
++        if (m_winixcopyLog) m_winixcopyLog->discover(info.uSource, info.uDest,
++            !info.linkDest.isEmpty() ? QStringLiteral("Symbolic link") : (isDir ? QStringLiteral("Directory") : QStringLiteral("File")),
++            info.size == KIO::invalidFilesize ? -1 : qint64(info.size));
+         if (info.linkDest.isEmpty() && isDir && m_mode != CopyJob::Link) { // Dir
+@@ -1092,2 +1108,7 @@
+     Q_Q(CopyJob);
++    if (m_winixcopyLog) {
++        if (!m_winixcopyLog->healthy() && qEnvironmentVariableIntValue("WINIXCOPY_LOG_STOP_ON_FAILURE")) { q->kill(KJob::EmitResult); return; }
++        const QUrl target = destinationState == DEST_IS_DIR && !m_asMethod ? addPathToUrl(m_dest, m_currentSrcURL.fileName()) : m_dest;
++        m_winixcopyLog->start(m_currentSrcURL, target, {}, -1);
++    }
+ 
+@@ -1147,2 +1168,3 @@
+ {
++    if (m_winixcopyLog) m_winixcopyLog->skipped(sourceUrl, isDir);
+     QUrl dir(sourceUrl);
+@@ -1406,2 +1428,3 @@
+     Q_Q(CopyJob);
++    if (m_winixcopyLog && !m_winixcopyLog->healthy() && qEnvironmentVariableIntValue("WINIXCOPY_LOG_STOP_ON_FAILURE")) { q->kill(KJob::EmitResult); return; }
+ 
+@@ -1961,2 +1986,3 @@
+     Q_Q(CopyJob);
++    if (m_winixcopyLog && !m_winixcopyLog->healthy() && qEnvironmentVariableIntValue("WINIXCOPY_LOG_STOP_ON_FAILURE")) { q->kill(KJob::EmitResult); return; }
+     bool bCopyFile = false;
+@@ -2072,2 +2100,5 @@
+     }
++    if (m_winixcopyLog) m_winixcopyLog->start(uSource, uDest,
++        !it->linkDest.isEmpty() ? QStringLiteral("Symbolic link") : QStringLiteral("File"),
++        it->size == KIO::invalidFilesize ? -1 : qint64(it->size), bOverwrite);
+     const JobFlags flags = bOverwrite ? Overwrite : DefaultFlags;
+--- a/src/core/copyjob.cpp
++++ b/src/core/copyjob.cpp
+@@ -572,2 +572,3 @@
+         }
++        if (m_winixcopyLog) m_winixcopyLog->sourceError(srcurl, job->errorString(), job->error());
+         // Local file. If stat fails, the file definitely doesn't exist.
+--- a/src/core/copyjob.cpp
++++ b/src/core/copyjob.cpp
+@@ -1638,1 +1638,2 @@
++            WinixCopyLog::Capture::Suppress suppress;
+             KIO::Job *newjob = KIO::del((*it).uSource, HideProgressInfo);
+--- a/src/core/copyjob.cpp
++++ b/src/core/copyjob.cpp
+@@ -1305,6 +1305,7 @@
+                         renameDirectory(it, newUrl);
+                     } else {
+                         if (!KIO::delegateExtension<AskUserActionInterface *>(q)) {
++                            if (m_winixcopyLog) m_winixcopyLog->sourceError((*it).uSource, job->errorString(), job->error());
+                             q->Job::slotResult(job); // will set the error and emit result(this)
+                             return;
+                         }
+@@ -1325,6 +1326,7 @@
+             }
+         } else {
+             // Severe error, abort
++            if (m_winixcopyLog) m_winixcopyLog->sourceError((*it).uSource, job->errorString(), job->error());
+             q->Job::slotResult(job); // will set the error and emit result(this)
+             return;
+         }

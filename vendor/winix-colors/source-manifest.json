@@ -1,0 +1,31 @@
+{
+  "project": "Winix Explorer",
+  "imported": "2026-11-26",
+  "license": "GPL-2.0-or-later",
+  "files": {
+    "runtime.cpp": {
+      "source": "explorer-experience/colors/runtime.cpp",
+      "sha256": "1e94160f51633701f376c0eb5ec39b7c18f0389d6ddd5efb92716c29c657ae40"
+    },
+    "runtime.h": {
+      "source": "explorer-experience/colors/runtime.h",
+      "sha256": "0c0f2a17c42c15f10c7c20325fbd767efe2094e76168558ae7233644863bae79"
+    },
+    "CurrentDark.colors": {
+      "source": "explorer-experience/colors/CurrentDark.colors",
+      "sha256": "fc6a550b3a84ea704e899ec96979bf07d8eb8d598069cec6664c2415f5dcbc2a"
+    },
+    "dark-tokens.json": {
+      "source": "explorer-experience/colors/dark-tokens.json",
+      "sha256": "4693b4a271c35f80c9a7b61fe40e8f0aef7cee7a1a2a94df6d8df8b012c2673c"
+    },
+    "experience_colors.qrc": {
+      "source": "explorer-experience/colors/experience_colors.qrc",
+      "sha256": "3499ea3893b571ec5dd03d7c9119d45de7e4182b50d48cbaf9d3838586ee59f0"
+    },
+    "experiencecolors.h": {
+      "source": "changes/additions/src/plugins/experiencecolors.h",
+      "sha256": "b6a7f7706dd3968c82d2adfbc73a11fe6a93acab41ef0021603e3b594549946d"
+    }
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "reviewed_local": "2026-11-28T15:54:18.183039+01:00",
+  "status": "prepared locally for founder review; no export or publication",
+  "product": {
+    "name": "Winix Copy",
+    "version": "0.1.0",
+    "channel": "Beta",
+    "package": "winix-copy"
+  },
+  "scope": [
+    "Product README, feature guide and current documentation",
+    "Source privacy/selection and future export tooling",
+    "Static GitHub CI, issue and PR templates",
+    "Three founder-supplied screenshots",
+    "Portable real-data benchmark paths and side-effect-free plan",
+    "Complete root documentation in corresponding-source package recipes"
+  ],
+  "checks": {
+    "publication_tests": {
+      "passed": 12,
+      "failed": 0,
+      "command": "python3 -B -m unittest discover -s tests -p 'test_publication.py' -v"
+    },
+    "source_check": {
+      "errors": 0,
+      "files_checked": 214,
+      "markdown_links_checked": 95,
+      "approved_screenshots": 3
+    },
+    "appstream": {
+      "exit": 0,
+      "pedantic_hints": 1
+    },
+    "workflow_lint": {
+      "tool": "actionlint",
+      "version": "1.7.12",
+      "exit": 0
+    },
+    "changed_python_syntax": {
+      "passed": true
+    },
+    "packager_help": {
+      "deb": 0,
+      "rpm": 0
+    },
+    "readme_canonical_paragraphs_match": true,
+    "screenshot_sources_unchanged": true,
+    "screenshots": 3,
+    "local_gallery_visually_inspected": true,
+    "git_index_unchanged": true
+  },
+  "limits": [
+    "No application compilation, native transfer tests or new package install/lifecycle certification in this review.",
+    "No real-data copy, benchmark throughput or logging overhead measurement performed.",
+    "Historical package tests apply to their exact older hashes; current public Beta packaging has separate work.",
+    "Local gallery QA is not a hosted GitHub or full-desktop acceptance result.",
+    "Visible screenshot paths and filenames remain as supplied; no anonymization is claimed."
+  ],
+  "exported": false,
+  "uploaded": false,
+  "committed": false,
+  "remote_changed": false,
+  "evidence": "qa/github-preparation-20261128/",
+  "followups": [
+    {
+      "reviewed_local": "2026-11-28T19:32:01.868905+01:00",
+      "scope": "Synchronize maintained documentation with independently cross-checked accepted final Beta receipts",
+      "current_package_report": "docs/release-validation-20261128.md",
+      "accepted_installer_sha256": {
+        "deb": "f7ae4a53e367cfdc8fb9842fa8c00dba23cec655c048501983c33e1db365d1bf",
+        "rpm": "d16b872e38ded399fabcb9750cd5e1f617fffc360b48fe6625d41da9d6c96762"
+      },
+      "existing_installed_states_cross_checked": 12,
+      "existing_installed_groups_passed": 120,
+      "existing_lifecycle_cases_cross_checked": 2,
+      "new_native_tests_executed": false,
+      "source_check": {
+        "files_checked": 215,
+        "markdown_links_checked": 109,
+        "errors": 0
+      },
+      "protected_final_snapshot_inputs_unchanged": 170,
+      "git_index_unchanged": true,
+      "exported": false,
+      "uploaded": false
+    },
+    {
+      "reviewed_local": "2026-11-28T20:07:22.059597+01:00",
+      "scope": "Explicitly authorized local publication candidates; remote publication remains prohibited",
+      "clean_candidate_python_tests_passed": 12,
+      "failed": 0,
+      "staged_blob_hashes_match_reviewed_source": true,
+      "original_development_index_unchanged": true,
+      "local_git_candidate_prepared": true,
+      "publication": "not performed",
+      "native_tests_rerun": false,
+      "packages_rebuilt": false
+    }
+  ]
+}

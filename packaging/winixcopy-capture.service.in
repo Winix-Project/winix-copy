@@ -1,0 +1,9 @@
+[Unit]
+Description=Maintain Winix Copy native logging support
+ConditionPathExists=@CMAKE_INSTALL_FULL_BINDIR@/winix-copy-capture-maintenance
+
+[Service]
+Type=oneshot
+Nice=15
+CPUWeight=10
+ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/winix-copy-capture-maintenance --ensure --prefix @CMAKE_INSTALL_PREFIX@ --builtin @CMAKE_INSTALL_FULL_LIBDIR@/winixcopy/capture

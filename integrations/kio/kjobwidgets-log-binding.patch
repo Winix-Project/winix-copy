@@ -1,0 +1,8 @@
+--- a/src/kuiserverv2jobtracker.cpp
++++ b/src/kuiserverv2jobtracker.cpp
+@@ -17,3 +17,5 @@
+ #include <QDBusConnection>
++#include <QDBusConnectionInterface>
++#include <QDBusReply>
+ #include <QDBusPendingCallWatcher>
+ #include <QDBusPendingReply>

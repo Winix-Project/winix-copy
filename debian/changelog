@@ -1,0 +1,21 @@
+winix-copy (0.1.0~beta) unstable; urgency=medium
+
+  * First public 0.1.0 Beta release under the unified Winix identity.
+  * Ship prebuilt logging components and the winix-copy public command.
+  * Unify DEB/RPM descriptions, author, contact and project links.
+
+ -- JokanderX <abrt2551@gmail.com>  Sat, 28 Nov 2026 13:59:17 +0100
+
+winixcopy (0.1.0~beta2) plucky; urgency=medium
+
+  * Support native logging on newer KDE trackers and directory/deletion jobs.
+  * Validate one Ubuntu package on the 26.04 and 26.10 KDE environments.
+
+ -- Winix Copy <winixcopy@localhost>  Fri, 27 Nov 2026 12:20:00 +0100
+
+winixcopy (0.1.0~beta1) plucky; urgency=medium
+
+  * First tested Ubuntu package with native capture adapters and automatic
+    user-session maintenance, using the shared Ubuntu/Fedora source baseline.
+
+ -- Winix Copy <winixcopy@localhost>  Fri, 27 Nov 2026 11:00:00 +0100
