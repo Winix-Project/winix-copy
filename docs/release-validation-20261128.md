@@ -4,6 +4,8 @@ Recorded: 2026-11-28, Africa/Tunis. The release task completed these checks loca
 
 ## Exact accepted installers
 
+GitHub download filename: `winix-copy_0.1.0.beta_amd64.deb`. The local validation artifact was named `winix-copy_0.1.0~beta_amd64.deb`; the public attachment has identical bytes and SHA-256. Its internal Debian package version remains `0.1.0~beta`.
+
 | Package | Bytes | SHA-256 |
 | --- | ---: | --- |
 | `winix-copy_0.1.0.beta_amd64.deb` | 2983144 | `f7ae4a53e367cfdc8fb9842fa8c00dba23cec655c048501983c33e1db365d1bf` |
