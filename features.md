@@ -64,6 +64,6 @@ See [file logs](docs/file-logs.md) and [logging recovery](docs/log-recovery.md).
 
 ## Package scope and planned features
 
-DEB and RPM packages target the [documented KDE environments](README.md#linux-availability). Source build requirements, package compatibility and native capture-family support are separate concerns.
+DEB and RPM packages target the [documented KDE environments](README.md#download-and-install). Source build requirements, package compatibility and native capture-family support are separate concerns.
 
 Interrupted-transfer resumption and content hashing/verification remain planned for [0.2.0](TODO-v0.2.0.md). Recovering retained log events does not resume an interrupted transfer. Detailed logging adds inventory and recording work; a general speedup or fixed overhead percentage is not claimed. The [real-data benchmark matrix](docs/speed-benchmarks.md) records the required measurement process.

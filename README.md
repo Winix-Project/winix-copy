@@ -10,6 +10,8 @@ Compatible native logging components are included prebuilt and selected automati
 
 A polished Windows-inspired window brings the important details together: a circular progress indicator, a live speed graph, readable file information and consistent controls. Switch between compact and detailed views, follow several operations and open their file histories without losing your place.
 
+**[Download & install](#download-and-install)** · [Releases](https://github.com/Winix-Project/winix-copy/releases)
+
 ## What you can do
 
 - **Follow your transfers:** see percentage, transferred size, item counts, current file, speed, remaining time and active duration.
@@ -95,9 +97,11 @@ Preferences cover automatic closing, logging, log location and retention. The de
 
 See [window behavior and controls](docs/window-and-controls.md) for closing, resizing, settings and command details.
 
-## Linux availability
+## Download and install
 
-**Download ready-to-install DEB and RPM packages from the [0.1.0 Beta release](https://github.com/Winix-Project/winix-copy/releases/tag/v0.1.0-beta).**
+**[Download 0.1.0 Beta](https://github.com/Winix-Project/winix-copy/releases/tag/v0.1.0-beta)** · [Browse all releases](https://github.com/Winix-Project/winix-copy/releases)
+
+Choose the package for your distribution below. The same files are listed under **Assets** on the release page.
 
 | Target | Package | Architecture |
 | --- | --- | --- |
@@ -108,9 +112,29 @@ The package includes the viewer, logging helpers, Plasma integration and prebuil
 
 Read the [Debian/Ubuntu guide](docs/deb-packaging.md) or [Fedora guide](docs/rpm-packaging.md) for requirements and installation. The [validation guide](docs/testing.md) records the current Beta package checks and historical results. This is a KDE Plasma integration; GNOME and other desktop environments have no supported integration claim.
 
-## Install and enable
+### Debian and Ubuntu — DEB
 
-Install the DEB or RPM supplied with the release using your distribution's package manager, then open **Winix Copy** and choose **Enable**, or run:
+These terminal commands require `curl` and save the installer in your current directory. APT resolves the package's system dependencies.
+
+```sh
+curl -fLO https://github.com/Winix-Project/winix-copy/releases/download/v0.1.0-beta/winix-copy_0.1.0.beta_amd64.deb
+sudo apt install ./winix-copy_0.1.0.beta_amd64.deb
+```
+
+### Fedora — RPM
+
+Download the RPM and install it with DNF so its system dependencies are resolved:
+
+```sh
+curl -fLO https://github.com/Winix-Project/winix-copy/releases/download/v0.1.0-beta/winix-copy-0.1.0-0.1.beta.x86_64.rpm
+sudo dnf install ./winix-copy-0.1.0-0.1.beta.x86_64.rpm
+```
+
+If you downloaded through your browser, open a terminal in the folder containing the package and run the matching install command above.
+
+### Install and enable
+
+After installing the package, open **Winix Copy** and choose **Enable**, or run:
 
 ```sh
 winix-copy --enable
