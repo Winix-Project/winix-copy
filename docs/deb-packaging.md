@@ -41,7 +41,7 @@ when staging package metadata. Dependency equality pins are not added.
 Install the local package using APT so its dependencies are resolved:
 
 ```sh
-sudo apt install ./winix-copy_0.1.0~beta_amd64.deb
+sudo apt install ./winix-copy_0.1.0.beta_amd64.deb
 /usr/bin/winix-copy --enable
 ```
 

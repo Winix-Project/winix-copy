@@ -2856,3 +2856,7 @@ its reviewed-source archive and checksums; preserve the exact earlier sealed
 build sources and all original notices. The DEB/RPM are not rebuilt from this
 later documentation commit. No host installation, desktop default change,
 private QA upload or rewrite of the original development index is performed.
+
+## 2026-11-29 10:57 Africa/Tunis — Match GitHub release download filenames
+
+GitHub normalizes the tilde in an uploaded asset filename to a period. Use `winix-copy_0.1.0.beta_amd64.deb` in public download links and checksums. The binary bytes, SHA-256, internal Debian version `0.1.0~beta` and completed package validation are unchanged. Earlier local build names remain valid historical records. Update the README, release validation filename mapping and accompanying reviewed-source archive before publishing the draft release. No application source or installed integration changes.

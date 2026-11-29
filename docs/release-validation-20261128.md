@@ -6,7 +6,7 @@ Recorded: 2026-11-28, Africa/Tunis. The release task completed these checks loca
 
 | Package | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `winix-copy_0.1.0~beta_amd64.deb` | 2983144 | `f7ae4a53e367cfdc8fb9842fa8c00dba23cec655c048501983c33e1db365d1bf` |
+| `winix-copy_0.1.0.beta_amd64.deb` | 2983144 | `f7ae4a53e367cfdc8fb9842fa8c00dba23cec655c048501983c33e1db365d1bf` |
 | `winix-copy-0.1.0-0.1.beta.x86_64.rpm` | 3737100 | `d16b872e38ded399fabcb9750cd5e1f617fffc360b48fe6625d41da9d6c96762` |
 
 The product display version is **0.1.0 Beta**; the public package and command are **winix-copy**. Installed metadata matches the current AppStream descriptions, JokanderX identity, contact and project URLs. Private settings, log-storage and D-Bus identities remain unchanged.

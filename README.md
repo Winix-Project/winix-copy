@@ -101,7 +101,7 @@ See [window behavior and controls](docs/window-and-controls.md) for closing, res
 
 | Target | Package | Architecture |
 | --- | --- | --- |
-| Debian 13 and compatible Ubuntu KDE 25.04 or newer systems | [**DEB**](https://github.com/Winix-Project/winix-copy/releases/download/v0.1.0-beta/winix-copy_0.1.0~beta_amd64.deb) | amd64 |
+| Debian 13 and compatible Ubuntu KDE 25.04 or newer systems | [**DEB**](https://github.com/Winix-Project/winix-copy/releases/download/v0.1.0-beta/winix-copy_0.1.0.beta_amd64.deb) | amd64 |
 | Compatible Fedora KDE 41 or newer systems | [**RPM**](https://github.com/Winix-Project/winix-copy/releases/download/v0.1.0-beta/winix-copy-0.1.0-0.1.beta.x86_64.rpm) | x86_64 |
 
 The package includes the viewer, logging helpers, Plasma integration and prebuilt native logging components. Supported native-library families are supplied through Winix package updates.
