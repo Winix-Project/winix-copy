@@ -51,3 +51,7 @@ compile_commands.json
 .env
 .env.*
 !.env.example
+
+# Local agent instructions stay on the development machine.
+[Aa][Gg][Ee][Nn][Tt][Ss].[Mm][Dd]
+[Aa][Gg][Ee][Nn][Tt][Ss].[Oo][Vv][Ee][Rr][Rr][Ii][Dd][Ee].[Mm][Dd]

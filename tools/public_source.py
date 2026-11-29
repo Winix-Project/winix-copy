@@ -19,6 +19,7 @@ def private(name):
     path = Path(name)
     parts = path.parts
     return (not parts or path.is_absolute() or '..' in parts or name in PRIVATE_FILES
+            or path.name.casefold() in {'agents.md', 'agents.override.md'}
             or any(part in PRIVATE_DIRECTORIES for part in parts)
             or name.startswith(('docs/evidence/', 'debian/winixcopy/', 'debian/winix-copy/'))
             or (len(parts) > 1 and parts[0].startswith(('build', 'install')))

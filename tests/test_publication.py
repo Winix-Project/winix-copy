@@ -30,6 +30,8 @@ class PublicationTests(unittest.TestCase):
     def test_private_files_are_rejected_without_reading_even_when_force_added(self):
         subprocess.run(['git', 'init', '-q', str(self.root)], check=True)
         names = ['qa/private.ini', 'docs/evidence/private.txt', 'copy.log', 'release.deb', 'secret.pem']
+        # Local instruction files must be rejected before reading, even when force-added.
+        names += ['AGENTS.md', 'agents.md', 'docs/AgEnTs.MD', 'nested/AGENTS.override.md', 'nested/agents.OVERRIDE.MD']
         (self.root / '.gitignore').write_text('qa/\ndocs/evidence/\n*.log\n*.deb\n*.pem\n')
         for name in names:
             path = self.root / name

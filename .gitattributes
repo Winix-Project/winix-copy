@@ -17,3 +17,7 @@ CMakeLists.txt text eol=lf
 
 # Preserve required single-space context lines in native source patches.
 *.patch whitespace=-blank-at-eol,-blank-at-eof
+
+# Local agent instructions stay on the development machine.
+[Aa][Gg][Ee][Nn][Tt][Ss].[Mm][Dd] export-ignore
+[Aa][Gg][Ee][Nn][Tt][Ss].[Oo][Vv][Ee][Rr][Rr][Ii][Dd][Ee].[Mm][Dd] export-ignore

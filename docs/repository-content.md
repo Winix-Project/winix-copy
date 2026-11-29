@@ -11,12 +11,13 @@ This policy prepares the `Winix-Project/winix-copy` source for local owner revie
 | `assets/` | AppStream/desktop/service templates, vector icon and checksum-pinned Selawik fonts |
 | `tools/`, `tests/`, `debian/`, `packaging/` | Maintained build, verification and native packaging recipes |
 | `docs/` | Maintained guidance, English development history and reviewed dated summaries |
-| `.github/`, `.gitignore`, `.gitattributes`, `AGENTS.md` and `LICENSE` | CI/templates, file policy, contributor guidance and licensing |
+| `.github/`, `.gitignore`, `.gitattributes` and `LICENSE` | CI/templates, file policy, contributor guidance and licensing |
 
 The original notices remain with the code and fonts. Three founder-supplied product screenshots are reviewed under `docs/images/screenshots/`, with exact content digests. Future captures require their own visual/privacy review. The files preserve their original pixels and visible filenames/paths.
 
 ## Local-only material
 
+- `AGENTS.md`, `AGENTS.override.md` and case variants at any depth: local agent instructions.
 - `qa/`, `work/`, `build*/`, `install*/` and `dist/`.
 - `docs/evidence/`, raw logs, captured desktop state, local databases, credentials and profiles.
 - Generated DEB/RPM files, native SDKs, VM disks, installation images and compiler outputs.
@@ -43,3 +44,5 @@ Review the last command's output before publication: already tracked files are n
 When the owner explicitly requests local publication preparation, export to a new local directory with `tools/prepare-public-source.py`. It copies only a checked inventory, verifies the exported tree and can write a deterministic archive. It creates no commit or remote upload; `--git` optionally initializes an empty local repository. A separate local preparation can create reviewed initial commits and release attachments; remote creation and upload require a separate owner instruction.
 
 Historical reports preserve the actual package names, versions, dates and hashes. Label obsolete designs as historical; do not rewrite binary evidence to look like a new public release.
+
+Agent instruction files remain in local working directories after being removed from the public index. Ignore rules, export-ignore attributes and the independent name-based source guard prevent future publication, including accidentally force-added copies. This policy applies to current source and future exports; earlier commits, published release tags and existing release archives retain their historical contents.
