@@ -97,12 +97,12 @@ See [window behavior and controls](docs/window-and-controls.md) for closing, res
 
 ## Linux availability
 
-**The release will include ready-to-install DEB and RPM packages for KDE Plasma 6.**
+**Download ready-to-install DEB and RPM packages from the [0.1.0 Beta release](https://github.com/Winix-Project/winix-copy/releases/tag/v0.1.0-beta).**
 
 | Target | Package | Architecture |
 | --- | --- | --- |
-| Debian 13 and compatible Ubuntu KDE 25.04 or newer systems | **DEB** | amd64 |
-| Compatible Fedora KDE 41 or newer systems | **RPM** | x86_64 |
+| Debian 13 and compatible Ubuntu KDE 25.04 or newer systems | [**DEB**](https://github.com/Winix-Project/winix-copy/releases/download/v0.1.0-beta/winix-copy_0.1.0~beta_amd64.deb) | amd64 |
+| Compatible Fedora KDE 41 or newer systems | [**RPM**](https://github.com/Winix-Project/winix-copy/releases/download/v0.1.0-beta/winix-copy-0.1.0-0.1.beta.x86_64.rpm) | x86_64 |
 
 The package includes the viewer, logging helpers, Plasma integration and prebuilt native logging components. Supported native-library families are supplied through Winix package updates.
 

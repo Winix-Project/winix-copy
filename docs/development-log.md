@@ -2826,3 +2826,33 @@ validation summaries are selected; the combined private QA/evidence bundle is
 not a public release attachment. Current documentation is supplied separately
 from the immutable build snapshots. Final candidate manifests, hashes and commit
 IDs are local review records. No host application installation or rebuild.
+
+
+## 2026-11-29 10:20:12 Africa/Tunis — Publish the first public 0.1.0 Beta
+
+Reason: the founder explicitly authorizes uploading this project under
+Winix-Project and publishing the ready DEB/RPM as 0.1.0 Beta. Use the already
+existing empty public repository and the checked local source candidate.
+
+README now links the Beta release and exact DEB/RPM filenames; CHANGELOG records
+the actual publication date, 2026-11-29. AppStream's development/build date stays
+2026-11-28, and tested installer/source hashes remain unchanged. Explorer's
+current package guides use the same release link. The Actions push trigger is
+limited to main, with pull-request/manual runs retained, so pushing the release
+tag does not duplicate a complete branch build. No runtime code changed.
+
+Verify pinned Actions commits, source selection, workflow syntax and exact local
+assets before pushing. Set repository description/homepage/topics and enable
+private vulnerability reporting. Push main and the annotated Beta tag without
+force. Create a draft prerelease, upload only the reviewed attachment list and
+verify remote asset hashes before publishing. Inspect the actual hosted checks
+separately; no hosted success is inferred from the earlier 130 local tests.
+Publication IDs, hosted run URLs/results, download/hash verification and exact
+completion times are recorded with the local publication receipt. This log
+entry precedes upload and does not manufacture a hosted test result.
+
+The publication commit changes documentation and CI triggering only. Recreate
+its reviewed-source archive and checksums; preserve the exact earlier sealed
+build sources and all original notices. The DEB/RPM are not rebuilt from this
+later documentation commit. No host installation, desktop default change,
+private QA upload or rewrite of the original development index is performed.
